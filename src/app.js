@@ -35,6 +35,8 @@ $('.sidebar-toggle')?.addEventListener('click', event => {
 });
 $$('.copy-code').forEach(button => button.addEventListener('click', async () => {
   const code = $('code', button.closest('.code-block')).textContent;
+  const idleLabel = button.dataset.copyLabel || button.textContent;
+  button.dataset.copyLabel = idleLabel;
   try {
     if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(code);
     else {
@@ -50,7 +52,7 @@ $$('.copy-code').forEach(button => button.addEventListener('click', async () => 
     }
     button.textContent = '已复制';
     toast('代码已复制');
-    setTimeout(() => button.textContent = '复制代码', 1800);
+    setTimeout(() => button.textContent = idleLabel, 1800);
   } catch { toast('无法自动复制，请选中代码手动复制'); }
 }));
 

@@ -14,7 +14,12 @@ export const editorDemos = {
   ppt: { label: 'PPT 演示', url: 'https://demo.norio.top/#/ppt' },
   rich: { label: '富文本演示', url: 'https://demo.norio.top/#/rich-text' },
 };
-const editorDecorations = { word: 'file-earmark-text', excel: 'bar-chart-fill', ppt: 'pie-chart-fill', rich: 'text-fields' };
+const editorCovers = {
+  word: { name: 'Word', kind: '分页文档', formats: 'DOCX · PDF', caption: '文字排版 / 审阅修订' },
+  excel: { name: 'Excel', kind: '电子表格', formats: 'XLSX', caption: '公式计算 / 数据分析' },
+  ppt: { name: 'PPT', kind: '演示文稿', formats: 'PPTX · PDF', caption: '幻灯片编排 / 演示放映' },
+  rich: { name: 'Rich Text', kind: '富文本', formats: 'JSON · Nordox', caption: '内容块 / 图文与附件' },
+};
 export const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function icon(name, size = 20) {
   const paths = {
@@ -58,7 +63,8 @@ export function home() {
     <section class="home-intro"><div class="wrap"><div class="home-hero"><div class="hero-copy"><h1><span class="hero-line">四款编辑器，</span><span class="hero-line"><em>从这里</em>开始接入。</span></h1><p class="intro-description">Word、Excel、PPT 和富文本的安装、使用示例、组件属性与方法。<br>选择你正在使用的编辑器，快速完成集成。</p><div class="hero-actions"><a class="button primary" href="#editors">快速开始 ${icon('arrow', 17)}</a><a class="button" href="/guide/comparison/">功能对照 ${icon('arrow', 17)}</a></div></div><div class="hero-art"><img src="/indexBG.png" width="1536" height="1024" alt="Word、Excel、PPT 与富文本四款编辑器插画" fetchpriority="high" decoding="async"></div></div>
       <div class="product-grid" id="editors">${editorIds.map(id => {
         const g = groups[id];
-        return `<article class="product-card ${g.color}"><img class="card-decoration" src="/icons/${editorDecorations[id]}.svg" width="56" height="56" alt="" aria-hidden="true"><div class="card-title">${editorMark(id)}<h2><a href="/${id}/overview/">${g.name}</a></h2></div><p>${g.description}</p><ul>${g.features.map(feature => `<li>${feature}</li>`).join('')}</ul><div class="card-actions"><a class="editor-start" href="/${id}/quickstart/">开始接入 ${icon('arrow', 16)}</a><a href="/${id}/overview/">功能介绍</a></div>${demoLink(id, 'editor-demo')}<div class="card-reference"><a href="/${id}/api/">API 参考</a><span>·</span><a href="/${id}/installation/">安装</a></div></article>`;
+        const cover = editorCovers[id];
+        return `<article class="product-card editor-card ${g.color}"><a class="card-cover" href="/${id}/overview/" aria-label="查看${g.name}功能"><div class="card-cover-meta"><span>${cover.kind}</span><span>${cover.formats}</span></div><div class="card-cover-brand">${editorMark(id)}<span>${cover.name}</span></div><span class="card-cover-caption">${cover.caption}</span></a><div class="card-content"><div class="card-title"><h2><a href="/${id}/overview/">${g.name}</a></h2></div><p class="card-description">${g.description}</p><ul class="card-features">${g.features.map(feature => `<li>${feature}</li>`).join('')}</ul><div class="code-block card-install"><div class="card-install-heading"><span>npm 安装</span><button class="copy-code" type="button" aria-label="复制${g.name}安装命令">复制</button></div><pre><code><span class="install-prefix">npm i </span><span>@norio-office/${g.package}</span></code></pre></div><div class="card-actions"><a class="editor-start" href="/${id}/quickstart/">快速开始 ${icon('arrow', 16)}</a>${demoLink(id, 'editor-demo')}</div><nav class="card-reference" aria-label="${g.name}参考文档"><a href="/${id}/installation/">安装指南</a><a href="/${id}/api/">API 参考 ${icon('arrow', 13)}</a></nav></div></article>`;
       }).join('')}</div><div class="intro-foot"><span>Vue 3.5+ <i>·</i> TypeScript <i>·</i> 按需接入</span><a href="/guide/comparison/">编辑器功能对照 ${icon('arrow', 14)}</a></div>
     </div></section>
   </main>`;

@@ -1,0 +1,37 @@
+{
+  "reviewedAt": "2026-11-29",
+  "files": [
+    {
+      "source": "goServer/deploy/docker/DOCKERHUB.md",
+      "sha256": "4d7fac928ec4799792a6371cf01e8417e18484e1cd51bf4bc26248a15ffa87eb"
+    },
+    {
+      "source": "goServer/deploy/docker/README.md",
+      "sha256": "742b0e17384749685bade876e548385e7f19b700f5dc956a71b33ad0e42d9b9f"
+    },
+    {
+      "source": "goServer/deploy/docker/compose.yaml",
+      "sha256": "c5ea483c07fdb14049febc32accc4bebcbc113335e407fa704ee849989322fe7"
+    },
+    {
+      "source": "goServer/docs/设计文档.md",
+      "sha256": "edcbc645888d1df5823ca24144df87aadd446d5aff0a9017d9a5da5d95cf893a"
+    },
+    {
+      "source": "goServer/docs/文档协同容量限制.md",
+      "sha256": "d3ff2cbab21a59d2df5ae696d2406906331730b239f778e3ac1af027fc355855"
+    },
+    {
+      "source": "weboffice-sdk/README.md",
+      "sha256": "be68240687355e12f6ccac1aada6f7ebf9e45d112306aab372e1be4e1778c5ac"
+    },
+    {
+      "source": "weboffice-sdk/src/types.ts",
+      "sha256": "e610331f9a6568b18a90907bcf5b53392348729774a8c718069de6a6076e7d9d"
+    },
+    {
+      "source": "weboffice-sdk/src/sdk.ts",
+      "sha256": "02566348d5895fa39c827a9b6e40b14870624d862c5255a998e37b8c2e1d0c47"
+    }
+  ]
+}

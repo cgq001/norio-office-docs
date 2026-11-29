@@ -1,6 +1,8 @@
 # Norio Office 文档站
 
-四类编辑器的中文静态文档：Word、Excel、PPT、富文本。首页介绍四个产品与公共能力；每个编辑器有独立的功能概览、安装、快速开始、常见问题和默认搜索范围。可在搜索弹窗中主动切换到全站或其他编辑器。
+四类编辑器的中文静态文档：Word、Excel、PPT、富文本。首页提供四个编辑器的文档与演示入口；每个编辑器有独立的功能概览、安装、快速开始、组件属性、事件、方法及默认搜索范围。可在搜索弹窗中主动切换到全站或其他编辑器。
+
+“集成平台”提供独立的 Docker 部署、环境配置、统一 SDK、Provider 业务接口及备份升级文档，入口位于“富文本”之后，使用鎏金渐变文字。平台与各编辑器拥有各自的目录和默认搜索范围。
 
 不安装、不加载四个编辑器；首页卡片和各编辑器侧栏提供外部演示入口，统一在新窗口打开 `demo.norio.top` 对应页面。本站浏览器端只运行搜索、目录、主题和复制代码交互。
 
@@ -21,7 +23,7 @@ npm run check
 npm run preview
 ```
 
-产物位于 `dist/`。检查脚本覆盖静态页面、内部链接、资源、锚点、搜索记录、四套核心文档，以及侧栏和搜索默认范围的隔离。
+产物位于 `dist/`。检查脚本覆盖静态页面、内部链接、资源、锚点、搜索记录、四套编辑器及集成平台核心文档，以及侧栏和搜索默认范围的隔离。
 
 页面使用的图片必须放在 `public/` 中并提交到 Git，例如首页插画 `public/indexBG.png`。构建时会复制为 `dist/indexBG.png`，页面通过 `/indexBG.png` 访问。只在本地 `dist/` 中保留图片不会进入 Cloudflare 的源码构建；构建会检查源资源是否存在，并按部署环境区分文件名大小写。
 
@@ -49,17 +51,19 @@ npx wrangler pages deploy dist --project-name=norio-office-docs
 
 ```text
 content/                 中文 Markdown，JSON 格式的页首元信息
-  guide/                 选型、AI 原理、Docker、Cloudflare、FAQ
+  guide/                 接入指南、功能对照、AI、Docker、Cloudflare
   word/ excel/ ppt/ rich/ 四套产品文档与接口参考
+  platform/              集成平台部署、SDK 与业务接口文档
 src/templates.mjs        首页与文档布局
 src/styles.css           响应式布局与深浅色主题
 src/app.js               搜索、复制、目录、主题交互
 public/                  图标与 Cloudflare 响应头
 scripts/                 构建、预览、检查和显式参考同步
 sources/provenance.json  参考源码文件及 SHA-256
+sources/platform-provenance.json 平台参考文件及 SHA-256
 ```
 
-新增一篇 `content/<分类>/<名称>.md` 即生成对应地址。编辑器侧栏按 `src/templates.mjs` 的 `navigationSections` 分组；添加新主题时应把文件名加入对应分组。公共说明目录和前后篇按 `order` 排序。文件格式：
+新增一篇 `content/<分类>/<名称>.md` 即生成对应地址。编辑器侧栏按 `src/templates.mjs` 的 `navigationSections` 分组，平台侧栏按 `platformNavigationSections` 分组；添加新主题时应把文件名加入对应分组。公共说明目录和前后篇按 `order` 排序。文件格式：
 
 ```markdown
 ---
@@ -84,7 +88,7 @@ node scripts/import-reference.mjs
 ## 内容边界
 
 - 多人协作需要 Docker 版本及实际服务；静态站不提供协作后端。
-- 四个 README 未提供统一正式 Docker 镜像与 Compose 配置，站点明确说明这一点，不给出虚构命令。
+- 集成平台依据 `goServer/deploy/docker/DOCKERHUB.md`、配套部署说明与 SDK 文档整理，示例镜像为 `805696667/norio-office:0.1.0`；数据库独立部署，正式业务需实现 Provider。普通站点构建无需访问这些来源仓库。
 - AI 由宿主接模型、授权和保存服务；Skill 不等于运行时接入。
 - PPT AI 尚未完整验收，当前 AI 与协作组合不支持。
 - Word 必须配置本版本配套字体及 Worker/WASM。

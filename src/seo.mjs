@@ -10,6 +10,7 @@ export const site = Object.freeze({
   verification: Object.freeze({
     'google-site-verification': 'zlj_ZiQ-ma7nZD5vDdRuGH6FMxGaQbL5CT4n5w_V-sg',
     'msvalidate.01': '4E9212104DE1BDF2236F65D39823C141',
+    'baidu-site-verification': 'codeva-n9YPML6RHk',
   }),
   description: 'Norio Office 在线 Office 编辑器开发文档，覆盖文档、表格、演示文稿和富文本。查看 Vue 3 组件的安装、使用与 API，或通过 Docker 集成平台完成私有化部署和协作接入。',
 });

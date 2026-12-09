@@ -43,7 +43,7 @@ npm run preview
 npx wrangler pages deploy dist --project-name=norio-office-docs
 ```
 
-设置 `SITE_URL=https://你的实际域名` 后重新构建，生成 canonical 与 sitemap。默认按域名根路径部署，不支持直接放到 `/docs/` 子目录。每篇文档都生成独立 HTML，刷新深层链接无需 SPA 重写。
+默认以正式域名 `https://docs.norio.top` 生成 canonical、结构化数据和 sitemap，无需额外设置环境变量。更换域名时，在构建环境设置 `SITE_URL=https://你的实际域名` 后重新构建，所有发现入口同步替换。只支持域名根路径，不支持直接放到 `/docs/` 子目录；`SITE_URL` 不允许包含账号、密码、查询参数或片段。每篇文档都生成独立 HTML，刷新深层链接无需 SPA 重写。
 
 官方参考：[静态 HTML](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/)、[构建配置](https://developers.cloudflare.com/pages/configuration/build-configuration/)。
 
@@ -55,10 +55,12 @@ content/                 中文 Markdown，JSON 格式的页首元信息
   word/ excel/ ppt/ rich/ 四套产品文档与接口参考
   platform/              集成平台部署、SDK 与业务接口文档
 src/templates.mjs        首页与文档布局
+src/seo.mjs              正式域名、页面元信息与结构化数据
 src/styles.css           响应式布局与深浅色主题
 src/app.js               搜索、复制、目录、主题交互
 public/                  图标与 Cloudflare 响应头
 scripts/                 构建、预览、检查和显式参考同步
+scripts/discovery.mjs    同步生成 Markdown、llms 与 Cloudflare 发现配置
 sources/provenance.json  参考源码文件及 SHA-256
 sources/platform-provenance.json 平台参考文件及 SHA-256
 ```
@@ -77,6 +79,8 @@ sources/platform-provenance.json 平台参考文件及 SHA-256
 小节自动生成锚点和页内目录。
 ```
 
+可选的 `seoTitle` 用于搜索与分享标题，不改变正文标题、侧栏名称或页面地址；标题应准确概括当前页面。正文发生实际修改时，可填写 `updatedAt: "YYYY-MM-DD"`，让站点地图同步记录。
+
 参考页按来源章节整理。显式更新命令：
 
 ```bash
@@ -94,4 +98,17 @@ node scripts/import-reference.mjs
 - Word 必须配置本版本配套字体及 Worker/WASM。
 - 不统一宣称开源或商业授权；以实际组件版本 LICENSE 为准。
 
-站点没有发布到云端，不包含账号或部署凭据。
+## SEO 与 AI 文档入口
+
+- 每个页面都有带编辑器名称的独立标题、摘要、绝对 canonical、Open Graph 与社交分享图片；404 标记 `noindex`。
+- HTML 包含 `WebSite`、技术文章 `TechArticle`、面包屑 `BreadcrumbList` 等 JSON-LD。数据描述真实页面；不生成评分、报价、虚构作者或搜索结果展示承诺。JSON-LD 是不可执行的数据，仍保持 CSP 禁止可执行内联脚本。
+- `/sitemap.xml` 覆盖全部正文 HTML，`/robots.txt` 提供 Sitemap 地址。仅在 Markdown 元信息填写真实 `updatedAt: "YYYY-MM-DD"` 时输出 `lastmod`，不会用构建时间伪造内容更新。
+- `/llms.txt` 提供按编辑器分类的文档目录，`/llms-full.txt` 提供完整文本。每页另有同源的 `index.md`，例如 `/word/quickstart/index.md`；HTML 声明 Markdown alternate 与 llms describedby，页内目录下提供“阅读 Markdown”。代码示例原样保留，正文内部链接转换为绝对地址。
+- Markdown 与 HTML 使用同一份源文件生成，Cloudflare 返回 `text/markdown` 和指向 HTML 的 canonical 响应头。当前使用一条通配规则覆盖全部 Markdown，不为每篇文档增加一条规则。
+- 正式域名使用自定义域名时，`*.pages.dev` 与 `*.*.pages.dev` 添加 `X-Robots-Tag: noindex`，避免预览地址重复收录。如果把 `SITE_URL` 明确设为 Pages 域名，则不生成这两条规则。
+
+`llms.txt` 是辅助工具发现文档的公开提案，不代表搜索引擎一定读取，也不保证 AI 引用或排名。SEO/GEO 仍依赖真实、可访问、持续维护的正文。参考 [Google 的 AI 搜索指南](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)、[llms.txt 提案](https://llmstxt.org/)与 [Cloudflare Headers](https://developers.cloudflare.com/pages/configuration/headers/)。
+
+发布后，在 Google Search Console 和 Bing Webmaster Tools 验证域名并提交 `https://docs.norio.top/sitemap.xml`，检查抓取、索引和引用表现。Cloudflare 的访问控制、WAF 或机器人规则需允许目标搜索爬虫访问；仅有 `robots.txt` 的允许规则不能绕过网络层的拦截。
+
+本仓库不包含账号或部署凭据，发布操作在维护者自己的 Cloudflare 登录环境执行。

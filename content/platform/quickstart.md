@@ -1,8 +1,8 @@
 ---
-{"title":"Docker 快速部署","description":"拉取 Norio Office 镜像，连接 PostgreSQL，启动平台并进入管理后台。","order":10,"sourceLabel":"集成平台部署与 SDK 文档","reviewedAt":"2026-11-29"}
+{"title":"Docker 快速部署","description":"Office 私有化部署教程：拉取 Norio Office Docker 镜像，连接 PostgreSQL，启动平台并配置业务 Provider。","order":10,"sourceLabel":"集成平台部署与 SDK 文档","reviewedAt":"2026-11-29","updatedAt":"2026-12-09"}
 ---
 
-本页使用已发布的镜像 `805696667/norio-office:0.1.0`，通过 `docker run` 连接一套已有的 PostgreSQL。命令中的 IP、域名、数据库和密码均需替换为你的实际配置。
+本页介绍如何使用 Docker 完成 Office 私有化部署：拉取已发布的镜像 `805696667/norio-office:0.1.0`，通过 `docker run` 连接一套已有的 PostgreSQL，再进入管理后台配置业务接口。命令中的 IP、域名、数据库和密码均需替换为你的实际配置。
 
 ## 1. 准备运行环境
 

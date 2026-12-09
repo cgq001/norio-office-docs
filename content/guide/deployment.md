@@ -1,5 +1,5 @@
 ---
-{"title":"部署到 Cloudflare","description":"一次构建，生成可以独立托管的静态 HTML、CSS、JavaScript 和搜索索引。","order":4}
+{"title":"部署到 Cloudflare","description":"一次构建，生成可以独立托管的静态 HTML、CSS、JavaScript 和搜索索引。","order":4,"sourceLabel":"文档站构建与 Cloudflare 部署配置","reviewedAt":"2026-12-09","updatedAt":"2026-12-09"}
 ---
 
 本仓库无需数据库、SSR 或编辑器运行时。构建后的 `dist/` 包含全部页面、样式、脚本和搜索数据，Cloudflare Pages 可以直接托管。
@@ -60,9 +60,26 @@ npx wrangler pages deploy dist --project-name=norio-office-docs
 
 ## 域名与搜索引擎
 
-在 Cloudflare 配置自定义域名后，在构建环境中设置 `SITE_URL` 为真实站点地址，例如 `https://docs.example.com`。构建器会生成 canonical 链接、`sitemap.xml` 和 `robots.txt` 中的 Sitemap 地址。未配置时不生成虚假域名。
+本站正式域名默认为 `https://docs.norio.top`。普通构建会自动生成各页面的 canonical 链接、`sitemap.xml` 和 `robots.txt` 中的 Sitemap 地址。更换域名时，在构建环境设置 `SITE_URL=https://你的实际域名`，重新构建即可同步更新所有地址。这里只填写来源地址，不包含子目录、查询参数或片段。
+
+部署后依次检查：
+
+1. `/robots.txt` 和 `/sitemap.xml` 返回正确内容，页面 canonical 指向正式域名。
+2. 文档深层地址返回 200，未知地址返回 404；错误页带有 `noindex`。
+3. 在 Google Search Console 与 Bing Webmaster Tools 验证站点并提交 `/sitemap.xml`，查看后续的抓取与索引报告。
+4. 检查 Cloudflare 的访问控制和机器人规则，确保目标搜索爬虫不需要登录或通过挑战才能读取公开文档。
+
+使用自定义正式域名时，构建产物的 `_headers` 会将 Pages 默认域名和预览域名标记为 `noindex`，避免重复收录；正式域名不受这两条规则影响。规则依据 [Cloudflare Headers](https://developers.cloudflare.com/pages/configuration/headers/)生成。
 
 站内搜索是本地静态全文搜索，不发送查询到第三方服务，也不需要搜索 API Key。
+
+## AI 工具读取文档
+
+构建同时生成 `/llms.txt` 分类目录、`/llms-full.txt` 完整文档，以及每篇文章的 Markdown 版本。例如，Word 快速开始对应 `/word/quickstart/index.md`，页面的“阅读 Markdown”入口也可直接访问。
+
+这些内容与 HTML 正文从同一个 Markdown 源生成，包含安装命令、参数、方法与代码示例。Cloudflare 为 Markdown 文件设置 `text/markdown` 类型与指向 HTML 的 canonical 响应头；本地 `preview` 也会返回相同的类型与 canonical。
+
+`llms.txt` 是辅助发现文档的[公开提案](https://llmstxt.org/)，不能保证 AI 搜索引用。按 [Google 的 AI 搜索指南](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)，继续维护准确、可抓取、便于理解的正文与清晰的内部链接。
 
 ## 日后怎样维护
 

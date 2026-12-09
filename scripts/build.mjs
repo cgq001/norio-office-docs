@@ -3,6 +3,8 @@ import path from 'node:path';
 import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js';
 import { escape } from '../src/templates.mjs';
+import { site, resolveSiteUrl, validDate } from '../src/seo.mjs';
+import { writeDiscovery } from './discovery.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 process.chdir(root);
@@ -47,6 +49,7 @@ export async function build() {
     const match=raw.match(/^---\n([\s\S]+?)\n---\n([\s\S]*)$/);
     if(!match) throw new Error(`Missing metadata: ${file}`);
     const meta=JSON.parse(match[1]),body=match[2];
+    for(const key of ['updatedAt','reviewedAt'])if(meta[key]!==undefined&&!validDate(meta[key]))throw new Error(`Invalid ${key} in ${file}; use YYYY-MM-DD`);
     const relative=file.replaceAll('\\','/').replace(/^content\//,'').replace(/\.md$/,'');
     const group=relative.split('/')[0],url=`/${relative}/`;
     if(!groups[group]) throw new Error(`Unknown group: ${group}`);
@@ -67,28 +70,32 @@ export async function build() {
       if(token.type==='inline'||token.type==='fence')current.text+=' '+token.content;
     }
     const html=md.renderer.render(tokens,md.options,{});
-    pages.push({...meta,group,url,html,toc,source:file,minutes:Math.max(2,Math.ceil(body.length/1400))});
+    pages.push({...meta,group,url,html,toc,markdown:body,markdownUrl:`${url}index.md`,source:file,minutes:Math.max(2,Math.ceil(body.length/1400))});
     for(const section of sections) search.push({...section,groupId:group,group:groups[group].name,page:meta.title});
   }
   pages.sort((a,b)=>a.group.localeCompare(b.group)||a.order-b.order||a.title.localeCompare(b.title));
-  let siteUrl=process.env.SITE_URL?.replace(/\/$/,'')||'';
-  if(siteUrl){const parsed=new URL(siteUrl);if(!['https:','http:'].includes(parsed.protocol)||parsed.pathname!=='/')throw new Error('SITE_URL must be an HTTP(S) origin without a subpath');}
+  const siteUrl=resolveSiteUrl();
+  const availableAssets=new Set([...publicAssets,...pages.map(page=>page.markdownUrl.slice(1)),'llms.txt','llms-full.txt','sitemap.xml']);
   await fs.mkdir(out,{recursive:true});
   await fs.cp('public',out,{recursive:true});
   for(const file of ['styles.css','app.js','theme.js'])await fs.copyFile(`src/${file}`,path.join(out,file));
-  const write=(url,html)=>{assertPublicAssets(html,url,publicAssets);const destination=path.join(out,url,'index.html');return fs.mkdir(path.dirname(destination),{recursive:true}).then(()=>fs.writeFile(destination,html));};
-  await write('/',layout({title:'编辑器文档',description:'Norio Office 四类编辑器中文文档。了解 Word、Excel、PPT 与富文本的功能、Vue 接入、AI 原子级修改和 Docker 协作部署。',body:home(),siteUrl}));
+  const write=(url,html)=>{assertPublicAssets(html,url,availableAssets);const destination=path.join(out,url,'index.html');return fs.mkdir(path.dirname(destination),{recursive:true}).then(()=>fs.writeFile(destination,html));};
+  await write('/',layout({title:'编辑器文档',description:site.description,body:home(),siteUrl}));
   for(const page of pages)await write(page.url,layout({...page,active:page.group,body:documentPage(page,pages),siteUrl}));
-  const notFound=layout({title:'页面未找到',description:'这个地址没有对应的文档。',body:'<main id="main" class="not-found wrap"><span class="eyebrow">404 / PAGE NOT FOUND</span><h1>这页文档暂时不在这里。</h1><p>地址可能有误，或内容已经移动。你可以返回首页，或通过顶部搜索查找。</p><a class="button primary" href="/">返回文档首页 →</a></main>',siteUrl});
-  assertPublicAssets(notFound,'/404.html',publicAssets);
+  const notFound=layout({title:'页面未找到',description:'这个地址没有对应的文档。',url:'/404.html',noindex:true,body:'<main id="main" class="not-found wrap"><span class="eyebrow">404 / PAGE NOT FOUND</span><h1>这页文档暂时不在这里。</h1><p>地址可能有误，或内容已经移动。你可以返回首页，或通过顶部搜索查找。</p><a class="button primary" href="/">返回文档首页 →</a></main>',siteUrl});
+  assertPublicAssets(notFound,'/404.html',availableAssets);
   await fs.writeFile(path.join(out,'404.html'),notFound);
   await fs.writeFile(path.join(out,'search-index.json'),JSON.stringify(search));
-  await fs.writeFile(path.join(out,'robots.txt'),`User-agent: *\nAllow: /\n${siteUrl?`Sitemap: ${siteUrl}/sitemap.xml\n`:''}`);
-  if(siteUrl)await fs.writeFile(path.join(out,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/',...pages.map(p=>p.url)].map(url=>`<url><loc>${escape(siteUrl+url)}</loc></url>`).join('')}</urlset>`);
-  else await fs.rm(path.join(out,'sitemap.xml'),{force:true});
+  await fs.writeFile(path.join(out,'robots.txt'),`User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
+  await fs.writeFile(path.join(out,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[{url:'/'},...pages].map(page=>`  <url><loc>${escape(siteUrl+page.url)}</loc>${page.updatedAt?`<lastmod>${page.updatedAt}</lastmod>`:''}</url>`).join('\n')}\n</urlset>\n`);
+  await writeDiscovery({out,origin:siteUrl,pages,groups});
   // Remove pages left behind after a Markdown source is renamed or deleted.
   const expected=new Set(['index.html','404.html',...pages.map(p=>`${p.url.slice(1)}index.html`)]);
-  for(const file of (await allFiles(out)).filter(f=>f.endsWith('.html'))){if(!expected.has(path.relative(out,file).replaceAll('\\','/')))await fs.rm(file);}
+  const expectedMarkdown=new Set(pages.map(page=>page.markdownUrl.slice(1)));
+  for(const file of await allFiles(out)){
+    const relative=path.relative(out,file).replaceAll('\\','/');
+    if((file.endsWith('.html')&&!expected.has(relative))||(relative.endsWith('/index.md')&&!expectedMarkdown.has(relative)))await fs.rm(file);
+  }
   console.log(`Built ${pages.length+1} pages + 404. Search: ${search.length} sections. Output: dist/`);
   return pages;
 }

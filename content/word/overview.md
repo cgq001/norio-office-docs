@@ -1,8 +1,8 @@
 ---
-{"title":"Word 文档编辑器","description":"用于合同、报告和正式文书的分页编辑组件，支持 DOCX 导入导出。","order":0}
+{"title":"Word 文档编辑器","seoTitle":"Vue 3 Word 编辑器：安装、使用与 API","description":"Vue 3 Word 编辑器的安装与使用说明，涵盖 DOCX 导入导出、页面排版、表格、批注修订及公开 API。","order":0,"updatedAt":"2026-12-09"}
 ---
 
-Office Word 是 Vue 3 文档编辑组件，支持页面排版、段落样式、表格和审阅功能。可导入 DOCX，编辑后导出 DOCX、PDF、SVG 或 PNG。
+Office Word 是一款可嵌入业务页面的 Vue 3 Word 编辑器，适合合同、报告和正式文书。安装 npm 组件后，可以在现有 Vue 应用中加入文档编辑页面，使用页面排版、段落样式、表格和审阅功能；支持导入 DOCX，并将编辑结果导出为 DOCX、PDF、SVG 或 PNG。
 
 ## 安装与快速接入
 
@@ -13,6 +13,8 @@ npm install @norio-office/office-word
 ```
 
 [安装说明与依赖要求](/word/installation/) · [快速开始：引入组件并运行页面](/word/quickstart/)
+
+组件配置和交互事件见[参数与事件](/word/api/)，读取文档、执行编辑与导出等操作见[实例方法参考](/word/methods/)。字体和 Worker/WASM 资源的准备步骤在快速开始中说明。
 
 ## 可以完成什么
 

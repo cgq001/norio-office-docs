@@ -1,8 +1,8 @@
 ---
-{"title":"集成平台介绍","description":"部署一套 Norio Office 服务，通过统一 SDK 在业务系统中接入四类编辑器。","order":0,"sourceLabel":"集成平台部署与 SDK 文档","reviewedAt":"2026-11-29"}
+{"title":"集成平台介绍","seoTitle":"Office 私有化部署与 SDK 接入","description":"通过 Docker 完成 Office 私有化部署，连接 PostgreSQL 与业务 Provider，再用统一 SDK 接入 Word、Excel、PPT 和富文本编辑器。","order":0,"sourceLabel":"集成平台部署与 SDK 文档","reviewedAt":"2026-11-29","updatedAt":"2026-12-09"}
 ---
 
-Norio Office 集成平台面向需要在自己系统中打开、编辑和保存办公文档的团队。部署平台后，业务页面通过统一 SDK 挂载编辑器，业务后端提供文件、用户和权限接口。Word、Excel、PPT 与富文本共用一套接入流程。
+Norio Office 集成平台用于 Office 私有化部署，面向需要在自己系统中打开、编辑和保存办公文档的团队。将平台部署到自己的服务器或容器环境后，业务页面通过统一 SDK 挂载编辑器，业务后端提供文件、用户和权限接口。Word、Excel、PPT 与富文本共用一套接入流程。
 
 ## 平台包含什么
 

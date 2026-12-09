@@ -1,8 +1,8 @@
 ---
-{"title":"Excel 表格编辑器","description":"支持单元格编辑、公式、筛选、图表和 XLSX 文件的在线表格组件。","order":0}
+{"title":"Excel 表格编辑器","seoTitle":"在线 Excel 编辑器：Vue 3 接入与 API","description":"在线 Excel 编辑器的 Vue 3 接入文档，涵盖单元格、公式、筛选、图表、XLSX 导入导出与工作簿保存。","order":0,"updatedAt":"2026-12-09"}
 ---
 
-Office Excel 是 Vue 3 在线表格组件，适合预算、台账、业务数据录入和报表编辑。编辑对象是完整工作簿，包含多个工作表及其单元格、样式、表对象和图表等结构。
+Office Excel 是基于 Vue 3 的在线 Excel 编辑器，适合预算、台账、业务数据录入和报表编辑。通过 npm 组件接入后，用户可以在浏览器中编辑单元格、计算公式、筛选数据，并导入或导出 XLSX 文件。编辑对象是完整工作簿，包含多个工作表及其单元格、样式、表对象和图表等结构。
 
 ## 安装与快速接入
 
@@ -13,6 +13,8 @@ npm install @norio-office/office-excel yjs@^13.6.30
 ```
 
 [安装说明与依赖要求](/excel/installation/) · [快速开始：引入组件并运行页面](/excel/quickstart/)
+
+组件属性和事件见[参数与事件](/excel/api/)，工作簿读取、编辑、保存及导出操作见[实例方法参考](/excel/methods/)。业务页面需要提供明确的容器尺寸，并接好自己的数据保存流程。
 
 ## 可以完成什么
 

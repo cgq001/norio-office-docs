@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { resolve4 } from 'node:dns/promises';
 
 const MAX_BODY_BYTES = 24 * 1024;
 const WINDOW_MS = 15 * 60 * 1000;
@@ -59,7 +60,12 @@ export function smtpOptions(env) {
 }
 
 async function sendSmtp(env, mail) {
-  const transport = nodemailer.createTransport(smtpOptions(env));
+  // Workers exposes virtual network interfaces. Resolve the fixed SMTP host
+  // directly so Nodemailer does not discard IPv4 based on that interface table.
+  // TLS still verifies smtp.qq.com through the explicit servername option.
+  const addresses = await resolve4('smtp.qq.com');
+  if (!addresses.length) throw Object.assign(new Error('smtp-dns'), { code: 'EDNS', command: 'CONN' });
+  const transport = nodemailer.createTransport({ ...smtpOptions(env), host: addresses[0] });
   try {
     return await transport.sendMail({ ...mail, signal: AbortSignal.timeout(25000) });
   } finally { transport.close(); }

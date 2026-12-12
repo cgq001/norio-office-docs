@@ -4,7 +4,7 @@
 
 “集成平台”提供独立的 Docker 部署、环境配置、统一 SDK、Provider 业务接口及备份升级文档，入口位于“富文本”之后，使用鎏金渐变文字。平台与各编辑器拥有各自的目录和默认搜索范围。
 
-不安装、不加载四个编辑器；首页卡片和各编辑器侧栏提供外部演示入口，统一在新窗口打开 `demo.norio.top` 对应页面。本站浏览器端只运行搜索、目录、主题和复制代码交互。
+不安装、不加载四个编辑器；首页卡片和各编辑器侧栏提供外部演示入口，统一在新窗口打开 `demo.norio.top` 对应页面。浏览器端运行搜索、目录、主题、复制代码与联系表单；发信仅在服务端执行。
 
 ## 开发
 
@@ -28,6 +28,37 @@ npm run preview
 页面使用的图片必须放在 `public/` 中并提交到 Git，例如首页插画 `public/indexBG.png`。构建时会复制为 `dist/indexBG.png`，页面通过 `/indexBG.png` 访问。只在本地 `dist/` 中保留图片不会进入 Cloudflare 的源码构建；构建会检查源资源是否存在，并按部署环境区分文件名大小写。
 
 ## Cloudflare Pages
+
+### 联系我们表单
+
+顶部“联系我们”进入 `/contact/`，包含联系方式、咨询内容与提交按钮。`src/contact.js` 在浏览器校验后向同源 `/api/contact` 提交 JSON `{ contact, message }`；仅当接口返回成功状态和 `{ "ok": true }` 时提示成功。请求失败时保留输入内容，页面提供直接联系邮箱作为备用入口。
+
+发信接口已实现于 `functions/api/contact.js` 与 `server/contact.mjs`，通过 QQ SMTP（`smtp.qq.com:465`，TLS）发送纯文本邮件。发件人和收件人由服务端配置固定，访客只能填写联系方式与咨询内容；邮箱格式的联系方式会作为 Reply-To，手机号和微信号只进入正文。
+
+本地开发：将 `.dev.vars.example` 复制为 `.dev.vars`，填写真实 QQ SMTP 授权码后运行 `npm run dev`。本地 Node 预览与 Pages Function 使用同一个处理器。修改本地密钥后需重启预览。`.dev.vars`、`.env` 和 `.wrangler/` 已被 Git 忽略；真实授权码不得写入 `src/`、`public/` 或 Git。
+
+使用 Cloudflare 运行时验证：
+
+```bash
+npm run dev:cloudflare
+# http://127.0.0.1:8788/contact/
+npm test
+npm run check:functions
+```
+
+正式环境：`wrangler.toml` 已配置发件地址 `QQ_SMTP_USER` 和收件地址 `CONTACT_TO`。在现有 Pages 项目的设置 → 变量和机密中，**新增加密 Secret `QQ_SMTP_PASSWORD`**，值为 QQ SMTP 授权码，然后部署。也可在自己的 Cloudflare 登录环境执行：
+
+```bash
+npx wrangler pages secret put QQ_SMTP_PASSWORD --project-name=norio-office-docs
+```
+
+Cloudflare Secret 不进入静态构建产物。本地 `.dev.vars` 不会自动上传；Preview 环境需要单独配置，未配置时接口返回 503，不会提示发送成功。建议通过 Git 集成或仓库根目录执行 `wrangler pages deploy dist` 部署；仅上传静态文件不能提供发信接口。
+
+表单校验、24KiB 请求体上限、同源检查、蜜罐字段和服务端固定收件人均已接入。接口有同一运行实例内每 IP 每 15 分钟 3 次的基础限制；这不是跨实例的全局限流，正式发布时应在 Cloudflare 为 `/api/contact` 配置相应的限速规则。接口不存储咨询内容，不记录 SMTP 对话或授权码。SMTP 接受投递后才返回成功，最终收件仍由邮箱服务决定。
+
+参考：[Cloudflare Pages Functions](https://developers.cloudflare.com/pages/functions/)、[Nodemailer 运行环境支持](https://github.com/nodemailer/nodemailer#supported-runtimes)。
+
+### 静态站部署
 
 | 项目 | 配置 |
 | --- | --- |
@@ -60,6 +91,9 @@ src/styles.css           响应式布局与深浅色主题
 src/app.js               搜索、复制、目录、主题交互
 public/                  图标与 Cloudflare 响应头
 scripts/                 构建、预览、检查和显式参考同步
+functions/api/contact.js 联系表单的 Cloudflare Pages Function 入口
+server/contact.mjs       QQ SMTP、请求校验与基础限流（不会输出到前端）
+tests/contact.test.mjs   发信接口的校验与权限边界测试
 scripts/discovery.mjs    同步生成 Markdown、llms 与 Cloudflare 发现配置
 sources/provenance.json  参考源码文件及 SHA-256
 sources/platform-provenance.json 平台参考文件及 SHA-256

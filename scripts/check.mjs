@@ -53,7 +53,10 @@ for(const [file,html] of cache){
     canonicalUrls.add(expected);
     if(!html.includes('content="index,follow,max-image-preview:large"'))errors.push(`${file}: missing indexable robots policy`);
     if(!structured.some(node=>node['@type']==='WebSite'))errors.push(`${file}: missing WebSite markup`);
-    if(relative!=='index.html'){
+    if(relative==='contact/index.html'){
+      if(!structured.some(node=>node['@type']==='ContactPage'&&node.url===expected)||structured.some(node=>node['@type']==='TechArticle'))errors.push(`${file}: contact page must use ContactPage markup`);
+      if(!html.includes('id="contact-form"')||!html.includes('src="/contact.js"'))errors.push(`${file}: missing contact form`);
+    }else if(relative!=='index.html'){
       const article=structured.find(node=>node['@type']==='TechArticle');
       const breadcrumb=structured.find(node=>node['@type']==='BreadcrumbList');
       if(article?.url!==expected||article?.mainEntityOfPage?.['@id']!==`${expected}#webpage`)errors.push(`${file}: invalid technical article identity`);
@@ -88,12 +91,14 @@ const sitemap=await fs.readFile(path.join(root,'sitemap.xml'),'utf8');
 const locations=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match=>match[1]);
 if(locations.length!==canonicalUrls.size||new Set(locations).size!==locations.length||locations.some(url=>!canonicalUrls.has(url)))errors.push('Sitemap must contain every canonical HTML page exactly once, excluding 404');
 const robots=await fs.readFile(path.join(root,'robots.txt'),'utf8');
+const functionRoutes=JSON.parse(await fs.readFile(path.join(root,'_routes.json'),'utf8'));
+if(functionRoutes.version!==1||JSON.stringify(functionRoutes.include)!=='["/api/contact"]'||functionRoutes.exclude?.length!==0)errors.push('Only /api/contact should invoke a Pages Function');
 if(!robots.includes(`Sitemap: ${siteUrl}/sitemap.xml`))errors.push('robots.txt must advertise the sitemap');
 const llms=await fs.readFile(path.join(root,'llms.txt'),'utf8');
 const full=await fs.readFile(path.join(root,'llms-full.txt'),'utf8');
 const headers=await fs.readFile(path.join(root,'_headers'),'utf8');
 for(const url of canonicalUrls){
-  if(url===siteUrl+'/')continue;
+  if(url===siteUrl+'/'||url===siteUrl+'/contact/')continue;
   if(!llms.includes(`${url}index.md`)||!full.includes(`文档地址：${url}`))errors.push(`Missing machine-readable document: ${url}`);
 }
 if(!headers.includes(`/*/index.md\n  Content-Type: text/markdown; charset=utf-8\n  Link: <${siteUrl}/:splat/>; rel="canonical"`))errors.push('Missing Markdown MIME/canonical header rule');

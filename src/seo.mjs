@@ -63,7 +63,7 @@ export function seoHead(page, groups) {
     `<title>${html(title)}</title>`,
     `<meta name="description" content="${html(description)}">`,
     `<meta name="robots" content="${robots}">`,
-    `<meta property="og:type" content="${home || page.noindex ? 'website' : 'article'}">`,
+    `<meta property="og:type" content="${home || page.active === 'contact' || page.noindex ? 'website' : 'article'}">`,
     `<meta property="og:site_name" content="${site.name}">`,
     `<meta property="og:locale" content="zh_CN">`,
     `<meta property="og:title" content="${html(title)}">`,
@@ -86,7 +86,7 @@ export function seoHead(page, groups) {
   if (page.markdownUrl) tags.push(`<link rel="alternate" type="text/markdown" href="${html(page.markdownUrl)}" title="${html(pageLabel(page, groups))}（Markdown）">`);
   const publisher = { '@type': 'Organization', '@id': `${origin}/#publisher`, name: site.brand, url: `${origin}/`, logo: { '@type': 'ImageObject', url: `${origin}/logo.png` }, email: site.email };
   const website = { '@type': 'WebSite', '@id': `${origin}/#website`, name: site.name, url: `${origin}/`, inLanguage: site.language, description: site.description, publisher: { '@id': publisher['@id'] } };
-  const webpage = { '@type': home ? 'CollectionPage' : 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: title, description, inLanguage: site.language, isPartOf: { '@id': website['@id'] }, primaryImageOfPage: { '@type': 'ImageObject', url: image } };
+  const webpage = { '@type': home ? 'CollectionPage' : page.active === 'contact' ? 'ContactPage' : 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: title, description, inLanguage: site.language, isPartOf: { '@id': website['@id'] }, primaryImageOfPage: { '@type': 'ImageObject', url: image } };
   if (validDate(page.reviewedAt)) webpage.lastReviewed = page.reviewedAt;
   const graph = [publisher, website, webpage];
   if (home) {
@@ -94,9 +94,12 @@ export function seoHead(page, groups) {
   } else {
     const breadcrumb = { '@type': 'BreadcrumbList', '@id': `${canonical}#breadcrumb`, itemListElement: pageBreadcrumbs(page, groups).map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: origin + item.url })) };
     webpage.breadcrumb = { '@id': breadcrumb['@id'] };
-    const article = { '@type': 'TechArticle', '@id': `${canonical}#article`, headline: pageLabel(page, groups), description, url: canonical, inLanguage: site.language, articleSection: section.name, mainEntityOfPage: { '@id': webpage['@id'] }, publisher: { '@id': publisher['@id'] }, image };
-    if (validDate(page.updatedAt)) article.dateModified = page.updatedAt;
-    graph.push(breadcrumb, article);
+    graph.push(breadcrumb);
+    if (section) {
+      const article = { '@type': 'TechArticle', '@id': `${canonical}#article`, headline: pageLabel(page, groups), description, url: canonical, inLanguage: site.language, articleSection: section.name, mainEntityOfPage: { '@id': webpage['@id'] }, publisher: { '@id': publisher['@id'] }, image };
+      if (validDate(page.updatedAt)) article.dateModified = page.updatedAt;
+      graph.push(article);
+    }
   }
   tags.push(`<script type="application/ld+json">${jsonLd({ '@context': 'https://schema.org', '@graph': graph })}</script>`);
   return tags.join('');

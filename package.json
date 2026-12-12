@@ -11,10 +11,17 @@
     "dev": "node scripts/serve.mjs --watch",
     "build": "node scripts/build.mjs",
     "preview": "node scripts/serve.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check:functions": "wrangler pages functions build --outdir=.qa/contact-worker --compatibility-date=2026-10-25 --compatibility-flags=nodejs_compat",
+    "dev:cloudflare": "npm run build && wrangler pages dev dist --ip=127.0.0.1 --port=8788"
   },
   "devDependencies": {
     "highlight.js": "11.11.1",
-    "markdown-it": "14.3.3"
+    "markdown-it": "14.3.3",
+    "wrangler": "4.173.1"
+  },
+  "dependencies": {
+    "nodemailer": "10.6.6"
   }
 }

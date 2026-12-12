@@ -1,3 +1,8 @@
 name = "norio-office-docs"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-10-25"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+QQ_SMTP_USER = "norio-office@qq.com"
+CONTACT_TO = "norio-office@foxmail.com"

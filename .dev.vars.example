@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local use. Never commit the real authorization code.
+QQ_SMTP_USER="norio-office@qq.com"
+QQ_SMTP_PASSWORD="replace-with-your-qq-smtp-authorization-code"
+CONTACT_TO="norio-office@foxmail.com"

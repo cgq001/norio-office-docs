@@ -30,7 +30,7 @@ async function allFiles(dir) {
   const found=await Promise.all(entries.map(e=>e.isDirectory()?allFiles(path.join(dir,e.name)):[path.join(dir,e.name)]));
   return found.flat();
 }
-const runtimeAssets=new Set(['styles.css','app.js','theme.js','search-index.json']);
+const runtimeAssets=new Set(['styles.css','app.js','contact.js','theme.js','search-index.json']);
 export function assertPublicAssets(html,url,publicAssets) {
   for(const match of html.matchAll(/\b(?:href|src)="\/([^"?#]+)(?:[?#][^"]*)?"/g)) {
     const asset=decodeURIComponent(match[1]);
@@ -40,7 +40,7 @@ export function assertPublicAssets(html,url,publicAssets) {
 }
 export async function build() {
   const templateVersion=(await fs.stat('src/templates.mjs')).mtimeMs;
-  const {layout,home,documentPage,groups}=await import(`../src/templates.mjs?v=${templateVersion}`);
+  const {layout,home,contactPage,documentPage,groups}=await import(`../src/templates.mjs?v=${templateVersion}`);
   const publicAssets=new Set((await allFiles('public')).map(file=>file.replaceAll('\\','/').replace(/^public\//,'')));
   const pages=[];
   const search=[];
@@ -78,25 +78,28 @@ export async function build() {
   const availableAssets=new Set([...publicAssets,...pages.map(page=>page.markdownUrl.slice(1)),'llms.txt','llms-full.txt','sitemap.xml']);
   await fs.mkdir(out,{recursive:true});
   await fs.cp('public',out,{recursive:true});
-  for(const file of ['styles.css','app.js','theme.js'])await fs.copyFile(`src/${file}`,path.join(out,file));
+  for(const file of ['styles.css','app.js','contact.js','theme.js'])await fs.copyFile(`src/${file}`,path.join(out,file));
   const write=(url,html)=>{assertPublicAssets(html,url,availableAssets);const destination=path.join(out,url,'index.html');return fs.mkdir(path.dirname(destination),{recursive:true}).then(()=>fs.writeFile(destination,html));};
   await write('/',layout({title:'编辑器文档',description:site.description,body:home(),siteUrl}));
+  await write('/contact/',layout({title:'联系我们',description:'联系 Norio Office，咨询编辑器接入、功能使用与私有化部署。',active:'contact',url:'/contact/',body:contactPage(),siteUrl}));
   for(const page of pages)await write(page.url,layout({...page,active:page.group,body:documentPage(page,pages),siteUrl}));
   const notFound=layout({title:'页面未找到',description:'这个地址没有对应的文档。',url:'/404.html',noindex:true,body:'<main id="main" class="not-found wrap"><span class="eyebrow">404 / PAGE NOT FOUND</span><h1>这页文档暂时不在这里。</h1><p>地址可能有误，或内容已经移动。你可以返回首页，或通过顶部搜索查找。</p><a class="button primary" href="/">返回文档首页 →</a></main>',siteUrl});
   assertPublicAssets(notFound,'/404.html',availableAssets);
   await fs.writeFile(path.join(out,'404.html'),notFound);
   await fs.writeFile(path.join(out,'search-index.json'),JSON.stringify(search));
   await fs.writeFile(path.join(out,'robots.txt'),`User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
-  await fs.writeFile(path.join(out,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[{url:'/'},...pages].map(page=>`  <url><loc>${escape(siteUrl+page.url)}</loc>${page.updatedAt?`<lastmod>${page.updatedAt}</lastmod>`:''}</url>`).join('\n')}\n</urlset>\n`);
+  // Only the form API invokes a Function; documentation remains static CDN content.
+  await fs.writeFile(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/api/contact'],exclude:[]}));
+  await fs.writeFile(path.join(out,'sitemap.xml'),`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[{url:'/'},{url:'/contact/'},...pages].map(page=>`  <url><loc>${escape(siteUrl+page.url)}</loc>${page.updatedAt?`<lastmod>${page.updatedAt}</lastmod>`:''}</url>`).join('\n')}\n</urlset>\n`);
   await writeDiscovery({out,origin:siteUrl,pages,groups});
   // Remove pages left behind after a Markdown source is renamed or deleted.
-  const expected=new Set(['index.html','404.html',...pages.map(p=>`${p.url.slice(1)}index.html`)]);
+  const expected=new Set(['index.html','contact/index.html','404.html',...pages.map(p=>`${p.url.slice(1)}index.html`)]);
   const expectedMarkdown=new Set(pages.map(page=>page.markdownUrl.slice(1)));
   for(const file of await allFiles(out)){
     const relative=path.relative(out,file).replaceAll('\\','/');
     if((file.endsWith('.html')&&!expected.has(relative))||(relative.endsWith('/index.md')&&!expectedMarkdown.has(relative)))await fs.rm(file);
   }
-  console.log(`Built ${pages.length+1} pages + 404. Search: ${search.length} sections. Output: dist/`);
+  console.log(`Built ${pages.length+2} pages + 404. Search: ${search.length} sections. Output: dist/`);
   return pages;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve(import.meta.filename))await build();

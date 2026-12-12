@@ -2,16 +2,30 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import { watch } from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { build } from './build.mjs';
 import { resolveSiteUrl } from '../src/seo.mjs';
+import { handleContact } from '../server/contact.mjs';
 
+try { process.loadEnvFile('.dev.vars'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 await build();
 const root=path.resolve('dist');
 const port=Number(process.env.PORT||4173);
-const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8','.md':'text/markdown; charset=utf-8','.png':'image/png'};
+const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8','.md':'text/markdown; charset=utf-8','.png':'image/png','.webp':'image/webp'};
 const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://localhost');
+    if(url.pathname==='/api/contact'){
+      const headers=new Headers();
+      for(const [key,value] of Object.entries(req.headers))if(value!==undefined)headers.set(key,Array.isArray(value)?value.join(','):value);
+      headers.set('cf-connecting-ip',req.socket.remoteAddress||'local');
+      const options={method:req.method,headers};
+      if(!['GET','HEAD'].includes(req.method)){options.body=Readable.toWeb(req);options.duplex='half';}
+      const request=new Request(new URL(req.url,`http://${req.headers.host}`),options);
+      const response=await handleContact(request,process.env);
+      res.writeHead(response.status,Object.fromEntries(response.headers));
+      res.end(await response.text());return;
+    }
     let relative=decodeURIComponent(url.pathname).replace(/^[/\\]+/,'');
     let target=path.resolve(root,relative);
     if(target!==root&&!target.startsWith(root+path.sep)){res.writeHead(403);res.end('Forbidden');return;}

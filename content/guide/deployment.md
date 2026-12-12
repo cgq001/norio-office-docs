@@ -1,8 +1,10 @@
 ---
-{"title":"部署到 Cloudflare","description":"一次构建，生成可以独立托管的静态 HTML、CSS、JavaScript 和搜索索引。","order":4,"sourceLabel":"文档站构建与 Cloudflare 部署配置","reviewedAt":"2026-12-09","updatedAt":"2026-12-09"}
+{"title":"部署到 Cloudflare","description":"构建静态文档，在 Cloudflare Pages 部署；联系表单通过 Pages Function 发信。","order":4,"sourceLabel":"文档站构建与 Cloudflare 部署配置","reviewedAt":"2026-12-12","updatedAt":"2026-12-12"}
 ---
 
 本仓库无需数据库、SSR 或编辑器运行时。构建后的 `dist/` 包含全部页面、样式、脚本和搜索数据，Cloudflare Pages 可以直接托管。
+
+文档阅读保持静态托管。“联系我们”的邮件发送由仓库根目录下的 `functions/api/contact.js` 处理，只有 `/api/contact` 会调用函数。要启用发信，请通过 Git 集成或仓库根目录的 Wrangler 命令一并部署 Functions，并在 Pages 正式环境配置加密 Secret `QQ_SMTP_PASSWORD`。发件与收件地址位于 `wrangler.toml` 的服务端配置中，授权码不能写进源码或静态文件。只上传 `dist/` 静态文件时，文档仍可阅读，邮件发送不可用。
 
 ## 本地运行
 

@@ -107,8 +107,15 @@ export async function handleContact(request, env, options = {}) {
     const info = await (options.sendMail || sendSmtp)({ ...env, QQ_SMTP_USER: sender }, mail);
     if (!info?.accepted?.some(address => String(address).toLowerCase() === recipient.toLowerCase())) throw new Error('not-accepted');
     return json(200, '提交成功，感谢你的留言。');
-  } catch {
+  } catch (error) {
     // Never return or log the SMTP credentials, contact details or SMTP transcript.
+    const codes = ['ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'EDNS', 'EAUTH', 'EENVELOPE', 'EMESSAGE', 'EABORT'];
+    const commands = ['CONN', 'AUTH', 'AUTH PLAIN', 'AUTH LOGIN', 'MAIL FROM', 'RCPT TO', 'DATA'];
+    console.error('Contact email delivery failed', {
+      code: codes.includes(error?.code) ? error.code : 'UNKNOWN',
+      stage: commands.includes(error?.command) ? error.command : 'UNKNOWN',
+      responseCode: Number.isInteger(error?.responseCode) ? error.responseCode : null,
+    });
     return json(502, '暂时未能确认发送结果，请稍后再试，或直接通过邮箱联系我们。');
   }
 }

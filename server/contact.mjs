@@ -59,13 +59,18 @@ export function smtpOptions(env) {
   };
 }
 
-async function sendSmtp(env, mail) {
+export async function sendSmtp(env, mail, getSocket) {
   // Workers exposes virtual network interfaces. Resolve the fixed SMTP host
   // directly so Nodemailer does not discard IPv4 based on that interface table.
   // TLS still verifies smtp.qq.com through the explicit servername option.
-  const addresses = await resolve4('smtp.qq.com');
-  if (!addresses.length) throw Object.assign(new Error('smtp-dns'), { code: 'EDNS', command: 'CONN' });
-  const transport = nodemailer.createTransport({ ...smtpOptions(env), host: addresses[0] });
+  const config = smtpOptions(env);
+  if (getSocket) config.getSocket = getSocket;
+  else {
+    const addresses = await resolve4('smtp.qq.com');
+    if (!addresses.length) throw Object.assign(new Error('smtp-dns'), { code: 'EDNS', command: 'CONN' });
+    config.host = addresses[0];
+  }
+  const transport = nodemailer.createTransport(config);
   try {
     return await transport.sendMail({ ...mail, signal: AbortSignal.timeout(25000) });
   } finally { transport.close(); }
